@@ -67,6 +67,33 @@
       <button id="set-save" class="btn primary">Save and test</button>
     </div>
 
+    <div id="alerts-section" hidden>
+      <h3>Tapo alerts</h3>
+      <label class="check"><input id="al-on" type="checkbox"> Open the camera when Tapo sends an alert</label>
+      <label>Cameras to react to (comma separated, blank for all)
+        <input id="al-cams" type="text" autocapitalize="off" autocomplete="off" placeholder="Front Door">
+      </label>
+      <label>Alert words (comma separated, blank for any)
+        <input id="al-words" type="text" autocapitalize="off" autocomplete="off" placeholder="person">
+      </label>
+      <label class="check"><input id="al-lock" type="checkbox"> Wake the screen and show over the lock screen</label>
+      <p class="muted">Go back to the normal view after</p>
+      <div class="seg">
+        <button data-pref="autoclose" data-val="15">15 sec</button>
+        <button data-pref="autoclose" data-val="30">30 sec</button>
+        <button data-pref="autoclose" data-val="60">1 min</button>
+        <button data-pref="autoclose" data-val="0">Stay</button>
+      </div>
+      <p id="al-status" class="muted"></p>
+      <div class="stack">
+        <button id="al-listener" class="btn">1. Allow notification access</button>
+        <button id="al-overlay" class="btn">2. Allow display over other apps</button>
+        <button id="al-battery" class="btn">3. Allow background running</button>
+        <button id="al-test" class="btn">Send a test alert</button>
+      </div>
+      <p class="muted">If notification access is greyed out: Android settings, Apps, Deskbuddy, the three dots, Allow restricted settings. Tapo notifications must be switched on in the Tapo app on this phone.</p>
+    </div>
+
     <h3>Theme</h3>
     <div class="themes" id="pick-theme">
       <button class="theme-btn" data-pref="theme" data-val="midnight" data-theme="midnight"><span>Midnight</span></button>

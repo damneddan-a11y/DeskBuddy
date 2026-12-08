@@ -36,6 +36,7 @@ jobs:
         working-directory: app
         run: |
           npx cap add android
+          python3 scripts/patch_android.py
           npx cap sync android
           # Each build needs a higher version code so it installs over the last one
           sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
@@ -79,6 +80,7 @@ jobs:
 
   release:
     needs: [apk, helper]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

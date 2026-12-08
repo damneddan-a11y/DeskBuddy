@@ -18,6 +18,11 @@
     host: load('host', ''),
     token: load('token', ''),
     awake: load('awake', true),
+    alertsOn: load('alertsOn', true),
+    alertCams: load('alertCams', 'Front Door'),
+    alertWords: load('alertWords', 'person'),
+    overlock: load('overlock', true),
+    autoclose: load('autoclose', '30'),
     theme: load('theme', 'midnight'),
     density: load('density', 'comfortable'),
     cams: load('cams', 'auto'),
@@ -27,9 +32,10 @@
     theme: ['midnight', 'daylight', 'black', 'terminal', 'sunset', 'glass'],
     density: ['compact', 'comfortable', 'large'],
     cams: ['auto', '1', '2'],
-    order: ['cameras', 'controls']
+    order: ['cameras', 'controls'],
+    autoclose: ['15', '30', '60', '0']
   };
-  var DEFAULT_LOOK = { theme: 'midnight', density: 'comfortable', cams: 'auto', order: 'cameras' };
+  var DEFAULT_LOOK = { theme: 'midnight', density: 'comfortable', cams: 'auto', order: 'cameras', autoclose: '30' };
   var THEME_COLOURS = { midnight: '#0f1216', daylight: '#f2f4f7', black: '#000000',
     terminal: '#000000', sunset: '#1a1020', glass: '#1b2a49' };
   var info = null;       // { cameras, go2rtc_port }
@@ -38,6 +44,9 @@
   var layer = null;      // 'full' | 'settings' | null
   var fullTile = null;
   var online = false;
+  var autoTimer = null;
+  var seenAlerts = {};
+  var waitingAlert = null;
 
   // ---------- helpers
   function normaliseHost(h) {
@@ -94,6 +103,7 @@
   }
   function closeLayerUI() {
     if (layer === 'settings') $('#settings').hidden = true;
+    if (layer === 'full') clearTimeout(autoTimer);
     if (layer === 'full' && fullTile) {
       fullTile.classList.remove('full');
       showStream(fullTile, false);
@@ -159,6 +169,7 @@
       box.appendChild(tile);
       showStream(tile, false);
     });
+    if (waitingAlert) { var w = waitingAlert; waitingAlert = null; handleAlert(w); }
   }
   function pauseCameras(pause) {
     document.querySelectorAll('.cam').forEach(function (tile) {
@@ -264,9 +275,152 @@
     $('#set-token').value = cfg.token;
     $('#set-awake').checked = !!cfg.awake;
     $('#set-msg').textContent = '';
+    setupAlerts();
     $('#settings').hidden = false;
     if (layer !== 'settings') openLayer('settings');
   }
+
+
+  // ---------- Tapo alerts (Android app only)
+  function plugin() {
+    try {
+      var c = window.Capacitor;
+      if (c && c.isNativePlatform && c.isNativePlatform() && c.Plugins && c.Plugins.Deskbuddy) return c.Plugins.Deskbuddy;
+    } catch (e) { /* not the Android app */ }
+    return null;
+  }
+
+  function closeAll(done) {
+    if (!layer) { done(); return; }
+    var finished = false;
+    function finish() { if (!finished) { finished = true; done(); } }
+    function onPop() { window.removeEventListener('popstate', onPop); setTimeout(finish, 0); }
+    window.addEventListener('popstate', onPop);
+    history.back();
+    setTimeout(finish, 400);
+  }
+
+  function findTile(name) {
+    var tiles = [].slice.call(document.querySelectorAll('.cam'));
+    if (!tiles.length) return null;
+    var want = (name || '').trim().toLowerCase();
+    var i;
+    if (want) {
+      for (i = 0; i < tiles.length; i++) if (tiles[i].dataset.name.toLowerCase() === want) return tiles[i];
+      for (i = 0; i < tiles.length; i++) {
+        var n = tiles[i].dataset.name.toLowerCase();
+        if (n.indexOf(want) !== -1 || want.indexOf(n) !== -1) return tiles[i];
+      }
+    }
+    // Unknown name: fall back to the first camera named in the settings
+    var wanted = (cfg.alertCams || '').split(',');
+    for (var k = 0; k < wanted.length; k++) {
+      var w = wanted[k].trim().toLowerCase();
+      if (!w) continue;
+      for (i = 0; i < tiles.length; i++) if (tiles[i].dataset.name.toLowerCase().indexOf(w) !== -1) return tiles[i];
+    }
+    return tiles[0];
+  }
+
+  function scheduleAutoClose(tile) {
+    clearTimeout(autoTimer);
+    var secs = parseInt(cfg.autoclose, 10) || 0;
+    if (secs > 0) {
+      autoTimer = setTimeout(function () { if (fullTile === tile && layer === 'full') closeLayer(); }, secs * 1000);
+    }
+  }
+
+  function handleAlert(a) {
+    if (!a) return;
+    var id = String(a.id || Date.now());
+    if (seenAlerts[id]) return;
+    seenAlerts[id] = true;
+    var tile = findTile(a.camera);
+    if (!tile) {
+      waitingAlert = a;            // cameras not loaded yet, try again once they are
+      seenAlerts[id] = false;
+      toast('Alert: ' + (a.camera || 'camera'));
+      return;
+    }
+    if (fullTile === tile && layer === 'full') { scheduleAutoClose(tile); return; }
+    closeAll(function () {
+      tile.classList.add('full');
+      fullTile = tile;
+      showStream(tile, true);
+      openLayer('full');
+      scheduleAutoClose(tile);
+    });
+  }
+
+  function pushAlertConfig() {
+    var p = plugin();
+    if (!p) return;
+    p.setConfig({ enabled: !!cfg.alertsOn, cameras: cfg.alertCams, words: cfg.alertWords, overlock: !!cfg.overlock })
+      .catch(function () { /* ignore */ });
+  }
+
+  function pollPending() {
+    var p = plugin();
+    if (!p || document.visibilityState !== 'visible') return;
+    p.getPending().then(function (r) { if (r && r.alert) handleAlert(r.alert); }, function () { /* ignore */ });
+  }
+
+  function refreshAlertStatus() {
+    var p = plugin();
+    if (!p) return;
+    p.status().then(function (s) {
+      var t = function (v) { return v ? 'on' : 'OFF'; };
+      $('#al-status').textContent = 'Notification access: ' + t(s.listener) +
+        '. Display over other apps: ' + t(s.overlay) + '. Background running: ' + t(s.battery) + '.';
+    }, function () { /* ignore */ });
+  }
+
+  function setupAlerts() {
+    var p = plugin();
+    $('#alerts-section').hidden = !p;
+    if (!p) return;
+    $('#al-on').checked = !!cfg.alertsOn;
+    $('#al-cams').value = cfg.alertCams;
+    $('#al-words').value = cfg.alertWords;
+    $('#al-lock').checked = !!cfg.overlock;
+    refreshAlertStatus();
+  }
+
+  function saveAlertFields() {
+    cfg.alertsOn = $('#al-on').checked;
+    cfg.alertCams = $('#al-cams').value.trim();
+    cfg.alertWords = $('#al-words').value.trim();
+    cfg.overlock = $('#al-lock').checked;
+    save('alertsOn', cfg.alertsOn);
+    save('alertCams', cfg.alertCams);
+    save('alertWords', cfg.alertWords);
+    save('overlock', cfg.overlock);
+    pushAlertConfig();
+  }
+
+  ['#al-on', '#al-lock'].forEach(function (s) { $(s).addEventListener('change', saveAlertFields); });
+  ['#al-cams', '#al-words'].forEach(function (s) { $(s).addEventListener('input', saveAlertFields); });
+  [['#al-listener', 'listener'], ['#al-overlay', 'overlay'], ['#al-battery', 'battery']].forEach(function (pair) {
+    $(pair[0]).addEventListener('click', function () {
+      var p = plugin();
+      if (p) p.open({ what: pair[1] }).catch(function (e) { toast(e.message || 'Could not open settings'); });
+    });
+  });
+  $('#al-test').addEventListener('click', function () {
+    var first = (cfg.alertCams || '').split(',')[0].trim();
+    handleAlert({ id: 'test-' + Date.now(), camera: first });
+  });
+
+  (function startAlerts() {
+    var p = plugin();
+    if (!p) return;
+    try {
+      p.addListener('alert', handleAlert);
+    } catch (e) { /* polling below still works */ }
+    pushAlertConfig();
+    pollPending();
+    setInterval(pollPending, 1500);
+  })();
 
   // ---------- keep screen on
   var wakeLock = null;
@@ -336,6 +490,7 @@
     pauseCameras(!visible);
     updateWake();
     if (visible && cfg.host && cfg.token) refreshAudio();
+    if (visible) pollPending();
   });
 
   setInterval(function () {

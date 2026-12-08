@@ -46,6 +46,20 @@ Windows may show a SmartScreen warning because the file is not signed. Choose Mo
 
 The phone and PC need to be on the same Wi-Fi. The PC needs a fixed address in your router, or the app will lose it after a restart.
 
+## Tapo alerts (open the camera when someone is at the door)
+
+The Android app can watch for the Tapo app's notification, for example `"Front Door": Person was detected at 11:58:40`, and open that camera full screen. It needs the Tapo app on the same phone, signed in to an account that can see the cameras, with person alerts switched on.
+
+Set it up under Settings, Tapo alerts, and work down the three buttons:
+
+1. **Allow notification access.** Turn on Deskbuddy. If the switch is greyed out, go to Android settings, Apps, Deskbuddy, the three dots, Allow restricted settings, then try again.
+2. **Allow display over other apps.** Lets the app come to the front when it is not already open.
+3. **Allow background running.** Stops the phone shutting the app down. On Huawei phones also set Deskbuddy to manage manually in battery settings and allow auto start.
+
+Then check the camera names. The default reacts to `Front Door` and the word `person`, and the camera name has to match the name in the Tapo app and in `config.json`. Use Send a test alert to check the screen side. The app goes back to the normal view after 15 seconds, 30 seconds, a minute, or stays put, as you choose.
+
+How quickly it opens depends on how quickly Tapo sends the notification, which is usually a few seconds. When the app is already on the screen it switches straight away. The app only shows over the lock screen for a minute after an alert.
+
 ## Notes
 
 - Camera tiles use the small stream (`stream2`) and switch to the full quality stream (`stream1`) when expanded. Streams stop when the app is in the background.
@@ -57,7 +71,7 @@ The phone and PC need to be on the same Wi-Fi. The PC needs a fixed address in y
 ## Layout
 
 ```
-app/        Capacitor web app (www/ is the screens)
+app/        Capacitor web app (www/ is the screens, native/ is the Android alert code)
 helper/     Windows helper (Python, standard library only)
 ci/         Fixed signing key
 .github/    Build workflow
