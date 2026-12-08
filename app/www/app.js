@@ -17,8 +17,21 @@
   var cfg = {
     host: load('host', ''),
     token: load('token', ''),
-    awake: load('awake', true)
+    awake: load('awake', true),
+    theme: load('theme', 'midnight'),
+    density: load('density', 'comfortable'),
+    cams: load('cams', 'auto'),
+    order: load('order', 'cameras')
   };
+  var LOOKS = {
+    theme: ['midnight', 'daylight', 'black', 'terminal', 'sunset', 'glass'],
+    density: ['compact', 'comfortable', 'large'],
+    cams: ['auto', '1', '2'],
+    order: ['cameras', 'controls']
+  };
+  var DEFAULT_LOOK = { theme: 'midnight', density: 'comfortable', cams: 'auto', order: 'cameras' };
+  var THEME_COLOURS = { midnight: '#0f1216', daylight: '#f2f4f7', black: '#000000',
+    terminal: '#000000', sunset: '#1a1020', glass: '#1b2a49' };
   var info = null;       // { cameras, go2rtc_port }
   var audio = null;      // last audio state
   var dragging = false;
@@ -224,6 +237,27 @@
     });
   }
 
+  // ---------- look (theme, spacing, layout): applied straight away and remembered
+  function applyLook() {
+    var root = document.documentElement;
+    Object.keys(LOOKS).forEach(function (k) {
+      if (LOOKS[k].indexOf(String(cfg[k])) === -1) cfg[k] = DEFAULT_LOOK[k];
+      root.setAttribute('data-' + k, String(cfg[k]));
+    });
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', THEME_COLOURS[cfg.theme] || '#0f1216');
+    document.querySelectorAll('[data-pref]').forEach(function (b) {
+      b.classList.toggle('on', String(cfg[b.dataset.pref]) === b.dataset.val);
+    });
+  }
+  document.querySelectorAll('[data-pref]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      cfg[b.dataset.pref] = b.dataset.val;
+      save(b.dataset.pref, b.dataset.val);
+      applyLook();
+    });
+  });
+
   // ---------- settings
   function openSettings() {
     $('#set-host').value = cfg.host;
@@ -308,6 +342,7 @@
     if (document.visibilityState === 'visible' && !dragging && cfg.host && cfg.token) refreshAudio();
   }, 8000);
 
+  applyLook();
   updateWake();
   connect();
 })();

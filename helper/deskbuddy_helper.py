@@ -131,15 +131,20 @@ _go2rtc_proc = None
 def download_go2rtc():
     log("Downloading go2rtc (camera streaming) ...")
     tmp = BASE / "go2rtc_download.zip"
-    urllib.request.urlretrieve(GO2RTC_ZIP_URL, tmp)
-    with zipfile.ZipFile(tmp) as z:
-        for name in z.namelist():
-            if name.lower().endswith("go2rtc.exe"):
-                GO2RTC_EXE.write_bytes(z.read(name))
-                break
-        else:
-            raise HelperError("go2rtc.exe not found in download")
-    tmp.unlink()
+    try:
+        urllib.request.urlretrieve(GO2RTC_ZIP_URL, tmp)
+        with zipfile.ZipFile(tmp) as z:
+            # The release names the file go2rtc_windows_amd64.exe, so take
+            # whichever .exe is in the zip rather than matching a fixed name.
+            exes = [n for n in z.namelist() if n.lower().endswith(".exe")]
+            if not exes:
+                raise HelperError("no .exe found in the go2rtc download")
+            GO2RTC_EXE.write_bytes(z.read(exes[0]))
+    finally:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
 
 
 def start_go2rtc(cfg):

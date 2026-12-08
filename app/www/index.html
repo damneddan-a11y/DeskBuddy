@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme="midnight" data-density="comfortable" data-cams="auto" data-order="cameras">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -65,6 +65,36 @@
     <div class="row">
       <button id="set-close" class="btn">Close</button>
       <button id="set-save" class="btn primary">Save and test</button>
+    </div>
+
+    <h3>Theme</h3>
+    <div class="themes" id="pick-theme">
+      <button class="theme-btn" data-pref="theme" data-val="midnight" data-theme="midnight"><span>Midnight</span></button>
+      <button class="theme-btn" data-pref="theme" data-val="daylight" data-theme="daylight"><span>Daylight</span></button>
+      <button class="theme-btn" data-pref="theme" data-val="black" data-theme="black"><span>Black</span></button>
+      <button class="theme-btn" data-pref="theme" data-val="terminal" data-theme="terminal"><span>Terminal</span></button>
+      <button class="theme-btn" data-pref="theme" data-val="sunset" data-theme="sunset"><span>Sunset</span></button>
+      <button class="theme-btn" data-pref="theme" data-val="glass" data-theme="glass"><span>Glass</span></button>
+    </div>
+
+    <h3>Buttons and spacing</h3>
+    <div class="seg">
+      <button data-pref="density" data-val="compact">Compact</button>
+      <button data-pref="density" data-val="comfortable">Standard</button>
+      <button data-pref="density" data-val="large">Large</button>
+    </div>
+
+    <h3>Camera columns</h3>
+    <div class="seg">
+      <button data-pref="cams" data-val="auto">Auto</button>
+      <button data-pref="cams" data-val="1">One</button>
+      <button data-pref="cams" data-val="2">Two</button>
+    </div>
+
+    <h3>Top of the screen</h3>
+    <div class="seg">
+      <button data-pref="order" data-val="cameras">Cameras</button>
+      <button data-pref="order" data-val="controls">Sound and screen</button>
     </div>
   </div>
 </div>

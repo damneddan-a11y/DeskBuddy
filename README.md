@@ -5,6 +5,7 @@ An Android app for quick camera views and PC controls, plus a small Windows help
 - Camera tiles for the Tapo cameras. Tap one to go full screen.
 - Choose the PC audio output, set the volume, mute.
 - Switch the PC screen mode: PC screen only, duplicate, extend, second screen only.
+- Six themes (Midnight, Daylight, Black, Terminal, Sunset, Glass) plus button size, camera columns and which section sits on top. All under Settings and applied straight away.
 
 ## How it fits together
 
