@@ -1,1 +1,63 @@
-# DeskBuddy
+# Deskbuddy
+
+An Android app for quick camera views and PC controls, plus a small Windows helper that does the work on the PC.
+
+- Camera tiles for the Tapo cameras. Tap one to go full screen.
+- Choose the PC audio output, set the volume, mute.
+- Switch the PC screen mode: PC screen only, duplicate, extend, second screen only.
+
+## How it fits together
+
+The phone app talks over your home Wi-Fi to the helper running on the PC. The helper changes audio and screens, and runs go2rtc, which turns the Tapo RTSP streams into something the phone can play. Nothing leaves your network.
+
+## Getting the builds
+
+Every push to `main` builds both files. Go to the repo's **Releases** page and open **Latest build**:
+
+- `deskbuddy.apk` for the phone
+- `deskbuddy-helper.exe` for the PC
+
+To build without pushing, use Actions, Build, Run workflow.
+
+## Set up the PC helper
+
+1. Put `deskbuddy-helper.exe` in its own folder, for example `C:\Deskbuddy`.
+2. Run it once. It creates `config.json` beside it and shows a token. Close it.
+3. Open `config.json` and fill in the cameras. Use the camera account you made in the Tapo app (Camera Settings, Advanced Settings, Camera Account), not your Tapo login:
+
+   ```json
+   { "name": "Front Door", "ip": "192.168.1.20", "username": "camuser", "password": "campass" }
+   ```
+
+   Give the cameras fixed addresses in your router so they do not move.
+4. Run the helper again. On first run it downloads go2rtc and the audio PowerShell module (AudioDeviceCmdlets), which takes a minute. Allow it through the Windows firewall for private networks when asked.
+5. The window shows an address and token. Keep it open, minimised is fine.
+
+To start it with Windows, run `deskbuddy-helper.exe --install-startup` from a command prompt in that folder. `--remove-startup` undoes it.
+
+Windows may show a SmartScreen warning because the file is not signed. Choose More info, then Run anyway.
+
+## Set up the phone
+
+1. Open the Releases page on the phone, download `deskbuddy.apk` and open it. Allow installs from that browser if asked.
+2. Open Deskbuddy, enter the helper address and token, tap Save and test.
+3. Later builds install over the top and keep your settings.
+
+The phone and PC need to be on the same Wi-Fi. The PC needs a fixed address in your router, or the app will lose it after a restart.
+
+## Notes
+
+- Camera tiles use the small stream (`stream2`) and switch to the full quality stream (`stream1`) when expanded. Streams stop when the app is in the background.
+- Audio volume and mute apply to the current default output device.
+- The helper has no encryption, so keep it on your home network and do not forward its port.
+- The signing key in `ci/` is a throwaway debug key, kept so each build installs over the last. Fine for a personal sideloaded app.
+- Helper test mode: `python helper/deskbuddy_helper.py --demo` fakes audio and screens so you can try the app without touching the PC.
+
+## Layout
+
+```
+app/        Capacitor web app (www/ is the screens)
+helper/     Windows helper (Python, standard library only)
+ci/         Fixed signing key
+.github/    Build workflow
+```

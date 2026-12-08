@@ -1,0 +1,94 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install app dependencies
+        working-directory: app
+        run: npm install --no-audit --no-fund
+
+      - name: Create the Android project
+        working-directory: app
+        run: |
+          npx cap add android
+          npx cap sync android
+          # Each build needs a higher version code so it installs over the last one
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+
+      - name: Use the fixed signing key
+        run: |
+          mkdir -p ~/.android
+          cp ci/debug.keystore ~/.android/debug.keystore
+
+      - name: Build the APK
+        working-directory: app/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Name the APK
+        run: cp app/android/app/build/outputs/apk/debug/app-debug.apk deskbuddy.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deskbuddy-apk
+          path: deskbuddy.apk
+
+  helper:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build the helper
+        run: |
+          pip install pyinstaller
+          pyinstaller --onefile --name deskbuddy-helper helper/deskbuddy_helper.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deskbuddy-helper
+          path: dist/deskbuddy-helper.exe
+
+  release:
+    needs: [apk, helper]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Publish the latest build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest out/deskbuddy.apk out/deskbuddy-helper.exe \
+            --title "Latest build" \
+            --notes "Build ${{ github.run_number }}. Open this page on the phone and tap deskbuddy.apk to install."

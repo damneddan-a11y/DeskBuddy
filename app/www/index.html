@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0f1216">
+<title>Deskbuddy</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <h1>Deskbuddy</h1>
+  <span id="dot" class="dot" title="PC helper status"></span>
+  <button id="btn-settings" class="icon" aria-label="Settings">Settings</button>
+</header>
+
+<div id="banner" class="banner" hidden>
+  <span id="banner-text"></span>
+  <button id="banner-retry">Retry</button>
+</div>
+
+<main class="layout">
+  <section class="card cams-card" id="cams-card">
+    <h2>Cameras</h2>
+    <div id="cams" class="cams"></div>
+    <p id="cams-empty" class="muted" hidden>No cameras set up on the PC helper yet.</p>
+  </section>
+
+  <div class="controls">
+    <section class="card" id="sound-card">
+      <h2>Sound</h2>
+      <div id="devices" class="devices"></div>
+      <div class="vol">
+        <button id="mute" class="btn">Mute</button>
+        <button id="vol-down" class="btn sq" aria-label="Volume down">−</button>
+        <input id="vol" type="range" min="0" max="100" step="1" value="0" aria-label="Volume">
+        <button id="vol-up" class="btn sq" aria-label="Volume up">+</button>
+        <span id="vol-val" class="vol-val">--</span>
+      </div>
+    </section>
+
+    <section class="card" id="screen-card">
+      <h2>Screen</h2>
+      <div class="screens">
+        <button class="btn" data-mode="internal">PC screen only</button>
+        <button class="btn" data-mode="clone">Duplicate</button>
+        <button class="btn" data-mode="extend">Extend</button>
+        <button class="btn" data-mode="external">Second screen only</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div id="settings" class="sheet" hidden>
+  <div class="sheet-body">
+    <h2>Settings</h2>
+    <label>PC helper address
+      <input id="set-host" type="text" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="192.168.1.50">
+    </label>
+    <label>Token
+      <input id="set-token" type="text" autocapitalize="off" autocomplete="off" placeholder="shown in the helper window">
+    </label>
+    <label class="check"><input id="set-awake" type="checkbox"> Keep the screen on while open</label>
+    <p id="set-msg" class="muted"></p>
+    <div class="row">
+      <button id="set-close" class="btn">Close</button>
+      <button id="set-save" class="btn primary">Save and test</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

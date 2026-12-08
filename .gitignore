@@ -1,0 +1,9 @@
+node_modules/
+app/android/
+helper/config.json
+helper/go2rtc.yaml
+helper/go2rtc.exe
+helper/__pycache__/
+build/
+dist/
+*.spec
