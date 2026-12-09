@@ -1,6 +1,7 @@
 package com.deskbuddy.app;
 
 import android.app.Notification;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -10,6 +11,8 @@ import android.util.Log;
 
 import com.getcapacitor.JSObject;
 
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -69,16 +72,47 @@ final class AlertStore {
         if (camera.isEmpty()) camera = quoted(title);
         if (camera.isEmpty() && hit != null) camera = hit;
 
-        fire(ctx, camera, title, isBlank(body) ? big : body);
+        fire(ctx, camera, title, isBlank(body) ? big : body, n.contentIntent, sbn.getPackageName());
     }
 
-    /** Used by the plugin for the test button, and by onNotification. */
-    static void fire(Context ctx, String camera, String title, String body) {
-        long now = System.currentTimeMillis();
+    /**
+     * Used by the plugin for the test button, and by onNotification.
+     * open is what tapping the Tapo notification would do, and pkg is the Tapo app.
+     */
+    static void fire(Context ctx, final String camera, final String title, final String body,
+                     final PendingIntent open, final String pkg) {
+        final long now = System.currentTimeMillis();
         synchronized (AlertStore.class) {
             if (camera.equalsIgnoreCase(lastCamera) && now - lastAt < DUPLICATE_MS) return;
             lastCamera = camera;
             lastAt = now;
+        }
+
+        final Context app = ctx.getApplicationContext();
+        wake(app);
+
+        // Checking the PC needs the network, so do the rest off the main thread
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    dispatch(app, camera, title, body, open, pkg, now);
+                } catch (Throwable t) {
+                    Log.w(TAG, "Alert dispatch failed", t);
+                }
+            }
+        }, "deskbuddy-alert").start();
+    }
+
+    private static void dispatch(Context ctx, String camera, String title, String body,
+                                 PendingIntent open, String pkg, long now) {
+        SharedPreferences p = prefs(ctx);
+
+        // PC off or helper not running: Deskbuddy has no video, so hand over to the Tapo app
+        if ("tapo".equals(p.getString("fallback", "tapo")) && !helperReachable(p)) {
+            Log.i(TAG, "Helper not reachable, opening the Tapo app for " + camera);
+            openTapo(ctx, open, pkg);
+            return;
         }
 
         JSObject alert = new JSObject();
@@ -87,14 +121,51 @@ final class AlertStore {
         alert.put("title", title);
         alert.put("text", body);
 
-        SharedPreferences p = prefs(ctx);
         p.edit().putString("pending", alert.toString()).putLong("pending_at", now).apply();
         if (p.getBoolean("overlock", true)) overLockUntil = now + OVERLOCK_MS;
 
-        wake(ctx);
         launch(ctx);
         DeskbuddyPlugin.deliver(alert);
         Log.i(TAG, "Alert for " + camera);
+    }
+
+    /** Can this phone reach the camera streaming (go2rtc) on the PC right now? */
+    private static boolean helperReachable(SharedPreferences p) {
+        String host = p.getString("helperHost", "");
+        int port = p.getInt("go2rtcPort", 1984);
+        if (isBlank(host)) return false;
+        Socket s = new Socket();
+        try {
+            s.connect(new InetSocketAddress(host.trim(), port), 1200);
+            return true;
+        } catch (Exception e) {
+            return false;
+        } finally {
+            try { s.close(); } catch (Exception ignored) { /* nothing to do */ }
+        }
+    }
+
+    /** Does what tapping the Tapo notification does, else just opens the Tapo app. */
+    private static void openTapo(Context ctx, PendingIntent open, String pkg) {
+        if (open != null) {
+            try {
+                open.send();
+                return;
+            } catch (PendingIntent.CanceledException e) {
+                Log.w(TAG, "Tapo notification action is no longer valid", e);
+            } catch (Exception e) {
+                Log.w(TAG, "Could not use the Tapo notification action", e);
+            }
+        }
+        try {
+            Intent i = ctx.getPackageManager().getLaunchIntentForPackage(pkg == null ? "com.tplink.iot" : pkg);
+            if (i != null) {
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(i);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Could not open the Tapo app", e);
+        }
     }
 
     /** Hands the waiting alert to the web app once. */

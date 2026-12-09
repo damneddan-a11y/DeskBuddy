@@ -23,6 +23,7 @@
     alertWords: load('alertWords', 'person'),
     overlock: load('overlock', true),
     autoclose: load('autoclose', '30'),
+    fallback: load('fallback', 'tapo'),
     theme: load('theme', 'midnight'),
     density: load('density', 'comfortable'),
     cams: load('cams', 'auto'),
@@ -33,9 +34,10 @@
     density: ['compact', 'comfortable', 'large'],
     cams: ['auto', '1', '2'],
     order: ['cameras', 'controls'],
-    autoclose: ['15', '30', '60', '0']
+    autoclose: ['15', '30', '60', '0'],
+    fallback: ['tapo', 'none']
   };
-  var DEFAULT_LOOK = { theme: 'midnight', density: 'comfortable', cams: 'auto', order: 'cameras', autoclose: '30' };
+  var DEFAULT_LOOK = { theme: 'midnight', density: 'comfortable', cams: 'auto', order: 'cameras', autoclose: '30', fallback: 'tapo' };
   var THEME_COLOURS = { midnight: '#0f1216', daylight: '#f2f4f7', black: '#000000',
     terminal: '#000000', sunset: '#1a1020', glass: '#1b2a49' };
   var info = null;       // { cameras, go2rtc_port }
@@ -242,6 +244,7 @@
       info = i;
       setOnline(true);
       renderCameras();
+      pushAlertConfig();
       return refreshAudio();
     }).catch(function (e) {
       setOnline(false, e.message);
@@ -266,6 +269,7 @@
       cfg[b.dataset.pref] = b.dataset.val;
       save(b.dataset.pref, b.dataset.val);
       applyLook();
+      if (b.dataset.pref === 'fallback') pushAlertConfig();
     });
   });
 
@@ -355,8 +359,15 @@
   function pushAlertConfig() {
     var p = plugin();
     if (!p) return;
-    p.setConfig({ enabled: !!cfg.alertsOn, cameras: cfg.alertCams, words: cfg.alertWords, overlock: !!cfg.overlock })
-      .catch(function () { /* ignore */ });
+    p.setConfig({
+      enabled: !!cfg.alertsOn,
+      cameras: cfg.alertCams,
+      words: cfg.alertWords,
+      overlock: !!cfg.overlock,
+      helperHost: hostname(),
+      go2rtcPort: (info && info.go2rtc_port) || 1984,
+      fallback: cfg.fallback
+    }).catch(function () { /* ignore */ });
   }
 
   function pollPending() {
@@ -408,7 +419,15 @@
   });
   $('#al-test').addEventListener('click', function () {
     var first = (cfg.alertCams || '').split(',')[0].trim();
-    handleAlert({ id: 'test-' + Date.now(), camera: first });
+    var p = plugin();
+    if (p && p.testAlert) {
+      // Same path as a real alert: checks the PC, then opens Deskbuddy or the Tapo app
+      pushAlertConfig();
+      p.testAlert({ camera: first }).then(function () { toast('Test alert sent'); },
+        function () { handleAlert({ id: 'test-' + Date.now(), camera: first }); });
+    } else {
+      handleAlert({ id: 'test-' + Date.now(), camera: first });
+    }
   });
 
   (function startAlerts() {
@@ -447,6 +466,7 @@
     save('token', cfg.token);
     save('awake', cfg.awake);
     updateWake();
+    pushAlertConfig();
     $('#set-host').value = cfg.host;
     $('#set-msg').textContent = 'Testing ...';
     api('/api/ping').then(function () {

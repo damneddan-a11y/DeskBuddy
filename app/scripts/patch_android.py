@@ -47,10 +47,22 @@ service = """
             </intent-filter>
         </service>
 """
+queries = """    <queries>
+        <package android:name="com.tplink.iot" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+"""
+if "<queries>" not in xml:
+    xml = xml.replace("    <application", queries + "    <application", 1)
+
 if "AlertListenerService" not in xml:
     xml = xml.replace("    </application>", service + "    </application>", 1)
 
-if "AlertListenerService" not in xml or "WAKE_LOCK" not in xml:
+if "AlertListenerService" not in xml or "WAKE_LOCK" not in xml or "<queries>" not in xml:
     sys.exit("Manifest edit failed")
 manifest.write_text(xml, encoding="utf-8")
 print("manifest patched")
