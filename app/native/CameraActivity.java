@@ -118,6 +118,14 @@ public class CameraActivity extends Activity {
         startPlayback();
     }
 
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "?";
+        }
+    }
+
     @Override
     protected void onStop() {
         super.onStop();
@@ -327,6 +335,9 @@ public class CameraActivity extends Activity {
         reconnects = 0;
         videoW = 0;
         videoH = 0;
+        boolean viaWifi = NetUtil.useWifiIfVpn(this);
+        log("Deskbuddy " + versionName() + (NetUtil.vpnActive(this) ? ", VPN on" : ", no VPN")
+                + (viaWifi ? " (using Wi-Fi directly)" : ""));
         if (cam == null) {
             showStatus("No camera set up for \"" + camName + "\".\nAdd its IP address and camera login in Deskbuddy settings.");
             return;

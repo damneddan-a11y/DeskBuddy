@@ -82,3 +82,10 @@ helper/     Windows helper (Python, standard library only)
 ci/         Fixed signing key
 .github/    Build workflow
 ```
+
+## If the camera stays on "Connecting" or the phone cannot reach the PC
+
+1. Delete older Deskbuddy APKs from Downloads before installing a new one, then check the build number at the bottom of Settings matches the latest release.
+2. A VPN (the key icon in the status bar) can hide your home network from the phone. Deskbuddy now sends its own traffic over Wi-Fi while a VPN is on, but pausing the VPN is the quickest test.
+3. In Settings, tap Test network. It checks the PC helper (port 8765), the PC camera streams (1984) and each camera (554) and shows OK or the error.
+4. If the PC checks fail but the helper is running, allow TCP 8765 and 1984 through Windows Firewall on private networks.

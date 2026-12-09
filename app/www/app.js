@@ -444,6 +444,42 @@
       if (p) p.open({ what: pair[1] }).catch(function (e) { toast(e.message || 'Could not open settings'); });
     });
   });
+  $('#net-test').addEventListener('click', function () {
+    var p = plugin();
+    var out = $('#net-result');
+    if (!p || !p.checkHosts) { toast('Needs the newest app'); return; }
+    var targets = [];
+    var host = (cfg.host || '').trim().replace(/^https?:\/\//i, '').replace(/[\/].*$/, '');
+    var hostName = host.replace(/:\d+$/, '');
+    var hostPort = /:(\d+)$/.test(host) ? parseInt(RegExp.$1, 10) : 8765;
+    if (hostName) {
+      targets.push({ label: 'PC helper', host: hostName, port: hostPort });
+      targets.push({ label: 'PC camera streams', host: hostName, port: 1984 });
+    }
+    usableCams().forEach(function (c) {
+      targets.push({ label: (c.name || c.ip) + ' camera', host: c.ip, port: 554 });
+    });
+    out.hidden = false;
+    if (!targets.length) { out.textContent = 'Nothing to test yet. Add the PC address or a camera IP first.'; return; }
+    out.textContent = 'Testing...';
+    p.checkHosts({ targets: targets }).then(function (r) {
+      var lines = r.results.map(function (x) {
+        return (x.ok ? 'OK    ' : 'FAIL  ') + x.label + ' (' + x.host + ':' + x.port + ') ' +
+          (x.ok ? x.ms + ' ms' : (x.error || 'no answer'));
+      });
+      lines.push('');
+      lines.push('VPN: ' + (r.vpn ? 'ON' : 'off') + '. Wi-Fi: ' + (r.wifi ? 'connected' : 'not found') +
+        (r.viaWifi ? '. Using Wi-Fi directly.' : '.'));
+      out.textContent = lines.join('\n');
+    }, function (e) { out.textContent = 'Test failed: ' + (e && e.message ? e.message : 'unknown error'); });
+  });
+
+  (function showBuild() {
+    var el = $('#build-info');
+    var b = el.getAttribute('data-build');
+    el.textContent = 'Build ' + (b && b.indexOf('__') !== 0 ? b : 'dev');
+  })();
+
   $('#al-test').addEventListener('click', function () {
     var first = (cfg.alertCams || '').split(',')[0].trim();
     var p = plugin();

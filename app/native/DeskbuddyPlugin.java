@@ -7,6 +7,12 @@ import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
 
+import org.json.JSONObject;
+
+import java.net.InetSocketAddress;
+import java.net.Socket;
+
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -72,6 +78,63 @@ public class DeskbuddyPlugin extends Plugin {
         else call.reject("No camera with an address is set up");
     }
 
+    /**
+     * Opens a TCP connection to each target from the phone itself, so the app can
+     * say whether the network is the problem. targets: [{label, host, port}]
+     */
+    @PluginMethod
+    public void checkHosts(PluginCall call) {
+        final Context ctx = getContext();
+        boolean viaWifi = NetUtil.useWifiIfVpn(ctx);
+        JSArray targets = call.getArray("targets");
+        final int n = targets == null ? 0 : targets.length();
+        final JSObject[] results = new JSObject[n];
+        Thread[] threads = new Thread[n];
+
+        for (int i = 0; i < n; i++) {
+            final int idx = i;
+            final JSONObject t = targets.optJSONObject(i);
+            threads[i] = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    JSObject r = new JSObject();
+                    String host = t == null ? "" : t.optString("host", "");
+                    int port = t == null ? 0 : t.optInt("port", 0);
+                    r.put("label", t == null ? "" : t.optString("label", host));
+                    r.put("host", host);
+                    r.put("port", port);
+                    long start = System.currentTimeMillis();
+                    Socket s = new Socket();
+                    try {
+                        s.connect(new InetSocketAddress(host, port), 2500);
+                        r.put("ok", true);
+                    } catch (Exception e) {
+                        r.put("ok", false);
+                        r.put("error", e.getClass().getSimpleName()
+                                + (e.getMessage() == null ? "" : ": " + e.getMessage()));
+                    } finally {
+                        try { s.close(); } catch (Exception ignored) { /* nothing to do */ }
+                    }
+                    r.put("ms", System.currentTimeMillis() - start);
+                    results[idx] = r;
+                }
+            }, "deskbuddy-check-" + i);
+            threads[i].start();
+        }
+        for (int i = 0; i < n; i++) {
+            try { threads[i].join(4000); } catch (InterruptedException ignored) { /* carry on */ }
+        }
+
+        JSArray list = new JSArray();
+        for (JSObject r : results) if (r != null) list.put(r);
+        JSObject out = new JSObject();
+        out.put("results", list);
+        out.put("vpn", NetUtil.vpnActive(ctx));
+        out.put("wifi", NetUtil.wifiAvailable(ctx));
+        out.put("viaWifi", viaWifi);
+        call.resolve(out);
+    }
+
     @PluginMethod
     public void getPending(PluginCall call) {
         JSObject out = new JSObject();
@@ -93,6 +156,7 @@ public class DeskbuddyPlugin extends Plugin {
         out.put("listener", listener);
         out.put("overlay", overlay);
         out.put("battery", battery);
+        out.put("vpn", NetUtil.vpnActive(ctx));
         call.resolve(out);
     }
 

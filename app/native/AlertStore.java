@@ -113,7 +113,7 @@ final class AlertStore {
 
         // PC off or helper not running: Deskbuddy has no video to show from the PC
         String fallback = p.getString("fallback", "direct");
-        if (!"none".equals(fallback) && !helperReachable(p)) {
+        if (!"none".equals(fallback) && !helperReachable(ctx, p)) {
             if ("direct".equals(fallback) && openDirect(ctx, camera, true)) {
                 Log.i(TAG, "Helper not reachable, opened the camera directly: " + camera);
                 return;
@@ -205,7 +205,8 @@ final class AlertStore {
     }
 
     /** Can this phone reach the camera streaming (go2rtc) on the PC right now? */
-    private static boolean helperReachable(SharedPreferences p) {
+    private static boolean helperReachable(Context ctx, SharedPreferences p) {
+        NetUtil.useWifiIfVpn(ctx);
         String host = p.getString("helperHost", "");
         int port = p.getInt("go2rtcPort", 1984);
         if (isBlank(host)) return false;

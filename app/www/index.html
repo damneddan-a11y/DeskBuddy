@@ -111,9 +111,12 @@
         <button id="al-overlay" class="btn">2. Allow display over other apps</button>
         <button id="al-battery" class="btn">3. Allow background running</button>
         <button id="al-test" class="btn">Send a test alert</button>
+        <button id="net-test" class="btn">Test network</button>
       </div>
+      <pre id="net-result" class="netlog" hidden></pre>
       <p class="muted">If notification access is greyed out: Android settings, Apps, Deskbuddy, the three dots, Allow restricted settings. Tapo notifications must be switched on in the Tapo app on this phone.</p>
     </div>
+    <p class="muted build" id="build-info" data-build="__BUILD__"></p>
 
     <h3>Theme</h3>
     <div class="themes" id="pick-theme">
