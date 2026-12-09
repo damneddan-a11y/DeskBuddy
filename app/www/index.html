@@ -24,6 +24,10 @@
     <h2>Cameras</h2>
     <div id="cams" class="cams"></div>
     <p id="cams-empty" class="muted" hidden>No cameras set up on the PC helper yet.</p>
+    <div id="direct" hidden>
+      <p class="muted">Direct from the camera (no PC needed)</p>
+      <div id="direct-btns" class="screens"></div>
+    </div>
   </section>
 
   <div class="controls">
@@ -84,11 +88,23 @@
         <button data-pref="autoclose" data-val="60">1 min</button>
         <button data-pref="autoclose" data-val="0">Stay</button>
       </div>
-      <p class="muted">If the PC is off or the helper is not running</p>
+      <p class="muted">If the PC is off or the helper is not running, show the camera by</p>
       <div class="seg">
-        <button data-pref="fallback" data-val="tapo">Open the Tapo app</button>
+        <button data-pref="fallback" data-val="direct">Direct view</button>
+        <button data-pref="fallback" data-val="tapo">Tapo app</button>
         <button data-pref="fallback" data-val="none">Do nothing</button>
       </div>
+
+      <h3>Direct camera view (no PC needed)</h3>
+      <p class="muted">The phone plays each camera straight over your home Wi-Fi. Use the camera account made in the Tapo app (Camera Settings, Advanced Settings, Camera Account), not your Tapo login. The password cannot contain : / or @. These details stay on this phone.</p>
+      <div id="dc-list" class="dc-list"></div>
+      <button id="dc-add" class="btn">Add a camera</button>
+      <p class="muted">Picture</p>
+      <div class="seg">
+        <button data-pref="directQuality" data-val="high">Sharp</button>
+        <button data-pref="directQuality" data-val="low">Fast start</button>
+      </div>
+
       <p id="al-status" class="muted"></p>
       <div class="stack">
         <button id="al-listener" class="btn">1. Allow notification access</button>

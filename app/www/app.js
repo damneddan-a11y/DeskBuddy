@@ -14,6 +14,21 @@
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore */ }
   }
 
+  function cleanCams(list) {
+    var out = [];
+    if (Array.isArray(list)) {
+      list.forEach(function (c) {
+        if (c && typeof c === 'object') {
+          out.push({ name: String(c.name || ''), ip: String(c.ip || ''), username: String(c.username || ''), password: String(c.password || '') });
+        }
+      });
+    }
+    if (!out.length) {
+      out = [{ name: 'Front Door', ip: '', username: '', password: '' }, { name: 'Driveway', ip: '', username: '', password: '' }];
+    }
+    return out;
+  }
+
   var cfg = {
     host: load('host', ''),
     token: load('token', ''),
@@ -23,7 +38,9 @@
     alertWords: load('alertWords', 'person'),
     overlock: load('overlock', true),
     autoclose: load('autoclose', '30'),
-    fallback: load('fallback', 'tapo'),
+    fallback: load('fallback', 'direct'),
+    directQuality: load('directQuality', 'high'),
+    directCams: cleanCams(load('directCams', null)),
     theme: load('theme', 'midnight'),
     density: load('density', 'comfortable'),
     cams: load('cams', 'auto'),
@@ -35,9 +52,10 @@
     cams: ['auto', '1', '2'],
     order: ['cameras', 'controls'],
     autoclose: ['15', '30', '60', '0'],
-    fallback: ['tapo', 'none']
+    fallback: ['direct', 'tapo', 'none'],
+    directQuality: ['high', 'low']
   };
-  var DEFAULT_LOOK = { theme: 'midnight', density: 'comfortable', cams: 'auto', order: 'cameras', autoclose: '30', fallback: 'tapo' };
+  var DEFAULT_LOOK = { theme: 'midnight', density: 'comfortable', cams: 'auto', order: 'cameras', autoclose: '30', fallback: 'direct', directQuality: 'high' };
   var THEME_COLOURS = { midnight: '#0f1216', daylight: '#f2f4f7', black: '#000000',
     terminal: '#000000', sunset: '#1a1020', glass: '#1b2a49' };
   var info = null;       // { cameras, go2rtc_port }
@@ -72,7 +90,12 @@
     $('#dot').className = 'dot ' + (ok ? 'ok' : 'bad');
     var banner = $('#banner');
     banner.hidden = ok;
-    if (!ok) $('#banner-text').textContent = message || 'Cannot reach the PC helper.';
+    if (!ok) {
+      var text = message || 'Cannot reach the PC helper.';
+      if (!/[.!?]$/.test(text)) text += '.';
+      if (usableCams().length && plugin()) text += ' Direct camera view still works.';
+      $('#banner-text').textContent = text;
+    }
   }
 
   function api(path, body, timeout) {
@@ -269,7 +292,7 @@
       cfg[b.dataset.pref] = b.dataset.val;
       save(b.dataset.pref, b.dataset.val);
       applyLook();
-      if (b.dataset.pref === 'fallback') pushAlertConfig();
+      if (['fallback', 'directQuality', 'autoclose'].indexOf(b.dataset.pref) !== -1) pushAlertConfig();
     });
   });
 
@@ -366,7 +389,10 @@
       overlock: !!cfg.overlock,
       helperHost: hostname(),
       go2rtcPort: (info && info.go2rtc_port) || 1984,
-      fallback: cfg.fallback
+      fallback: cfg.fallback,
+      autoclose: parseInt(cfg.autoclose, 10) || 0,
+      directQuality: cfg.directQuality,
+      directCams: cfg.directCams
     }).catch(function () { /* ignore */ });
   }
 
@@ -394,6 +420,7 @@
     $('#al-cams').value = cfg.alertCams;
     $('#al-words').value = cfg.alertWords;
     $('#al-lock').checked = !!cfg.overlock;
+    renderDirectEditor();
     refreshAlertStatus();
   }
 
@@ -437,9 +464,92 @@
       p.addListener('alert', handleAlert);
     } catch (e) { /* polling below still works */ }
     pushAlertConfig();
+    renderDirectButtons();
     pollPending();
     setInterval(pollPending, 1500);
   })();
+
+
+  // ---------- direct camera view (Android app): camera list and buttons
+  function usableCams() {
+    return cfg.directCams.filter(function (c) { return c.ip; });
+  }
+
+  function cleanIp(v) {
+    return v.trim().replace(/^rtsp:\/\//i, '').replace(/\/.*$/, '').replace(/:\d+$/, '');
+  }
+
+  var directTimer = null;
+  function saveDirect() {
+    save('directCams', cfg.directCams);
+    renderDirectButtons();
+    clearTimeout(directTimer);
+    directTimer = setTimeout(pushAlertConfig, 300);
+  }
+
+  function renderDirectButtons() {
+    var p = plugin();
+    var cams = usableCams();
+    var box = $('#direct-btns');
+    box.innerHTML = '';
+    $('#direct').hidden = !(p && cams.length);
+    if (!p) return;
+    cams.forEach(function (c) {
+      var b = document.createElement('button');
+      b.className = 'btn';
+      b.textContent = c.name || c.ip;
+      b.addEventListener('click', function () {
+        p.openCamera({ name: c.name || c.ip }).catch(function (e) { toast(e.message || 'Could not open the camera'); });
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function renderDirectEditor() {
+    var box = $('#dc-list');
+    box.innerHTML = '';
+    cfg.directCams.forEach(function (c, idx) {
+      var row = document.createElement('div');
+      row.className = 'dc-row';
+      [['name', 'Name', 'text'], ['ip', 'Camera IP address', 'text'],
+       ['username', 'Camera account username', 'text'], ['password', 'Camera account password', 'password']].forEach(function (f) {
+        var lab = document.createElement('label');
+        lab.appendChild(document.createTextNode(f[1]));
+        var inp = document.createElement('input');
+        inp.type = f[2];
+        inp.value = c[f[0]] || '';
+        inp.setAttribute('autocomplete', 'off');
+        inp.setAttribute('autocapitalize', 'off');
+        inp.setAttribute('spellcheck', 'false');
+        if (f[0] === 'ip') inp.setAttribute('inputmode', 'decimal');
+        inp.addEventListener('input', function () {
+          var v = inp.value;
+          c[f[0]] = f[0] === 'password' ? v : (f[0] === 'ip' ? cleanIp(v) : v.trim());
+          saveDirect();
+        });
+        lab.appendChild(inp);
+        row.appendChild(lab);
+      });
+      var rm = document.createElement('button');
+      rm.className = 'btn';
+      rm.textContent = 'Remove ' + (c.name || 'this camera');
+      rm.addEventListener('click', function () {
+        cfg.directCams.splice(idx, 1);
+        if (!cfg.directCams.length) cfg.directCams = cleanCams(null).slice(0, 1);
+        saveDirect();
+        renderDirectEditor();
+      });
+      row.appendChild(rm);
+      box.appendChild(row);
+    });
+  }
+
+  $('#dc-add').addEventListener('click', function () {
+    var first = cfg.directCams[0] || {};
+    cfg.directCams.push({ name: 'Camera ' + (cfg.directCams.length + 1), ip: '', username: first.username || '', password: first.password || '' });
+    saveDirect();
+    renderDirectEditor();
+  });
 
   // ---------- keep screen on
   var wakeLock = null;

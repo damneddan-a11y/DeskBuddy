@@ -44,7 +44,13 @@ public class DeskbuddyPlugin extends Plugin {
         if (data.has("words")) e.putString("words", call.getString("words", ""));
         if (data.has("helperHost")) e.putString("helperHost", call.getString("helperHost", ""));
         if (data.has("go2rtcPort")) e.putInt("go2rtcPort", call.getInt("go2rtcPort", 1984));
-        if (data.has("fallback")) e.putString("fallback", call.getString("fallback", "tapo"));
+        if (data.has("fallback")) e.putString("fallback", call.getString("fallback", "direct"));
+        if (data.has("autoclose")) e.putInt("autoclose", call.getInt("autoclose", 30));
+        if (data.has("directQuality")) e.putString("directQuality", call.getString("directQuality", "high"));
+        if (data.has("directCams")) {
+            com.getcapacitor.JSArray list = call.getArray("directCams");
+            if (list != null) e.putString("directCams", list.toString());
+        }
         e.apply();
         call.resolve();
     }
@@ -56,6 +62,14 @@ public class DeskbuddyPlugin extends Plugin {
         if (camera == null || camera.trim().isEmpty()) camera = "Front Door";
         AlertStore.fire(getContext(), camera, "Test alert", "Test alert", null, "com.tplink.iot");
         call.resolve();
+    }
+
+    /** Opens the direct live view for a camera, straight from the camera. */
+    @PluginMethod
+    public void openCamera(PluginCall call) {
+        String name = call.getString("name", "");
+        if (AlertStore.openDirect(getContext(), name, false)) call.resolve();
+        else call.reject("No camera with an address is set up");
     }
 
     @PluginMethod

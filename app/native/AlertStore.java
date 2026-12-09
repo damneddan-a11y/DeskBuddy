@@ -11,6 +11,9 @@ import android.util.Log;
 
 import com.getcapacitor.JSObject;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.util.Locale;
@@ -108,8 +111,13 @@ final class AlertStore {
                                  PendingIntent open, String pkg, long now) {
         SharedPreferences p = prefs(ctx);
 
-        // PC off or helper not running: Deskbuddy has no video, so hand over to the Tapo app
-        if ("tapo".equals(p.getString("fallback", "tapo")) && !helperReachable(p)) {
+        // PC off or helper not running: Deskbuddy has no video to show from the PC
+        String fallback = p.getString("fallback", "direct");
+        if (!"none".equals(fallback) && !helperReachable(p)) {
+            if ("direct".equals(fallback) && openDirect(ctx, camera, true)) {
+                Log.i(TAG, "Helper not reachable, opened the camera directly: " + camera);
+                return;
+            }
             Log.i(TAG, "Helper not reachable, opening the Tapo app for " + camera);
             openTapo(ctx, open, pkg);
             return;
@@ -127,6 +135,74 @@ final class AlertStore {
         launch(ctx);
         DeskbuddyPlugin.deliver(alert);
         Log.i(TAG, "Alert for " + camera);
+    }
+
+    /** Opens the direct camera view. Returns false if no camera with an address is set up. */
+    static boolean openDirect(Context ctx, String camera, boolean alert) {
+        if (findCamera(ctx, camera) == null) return false;
+        try {
+            CameraActivity.open(ctx, camera, alert);
+            return true;
+        } catch (Exception e) {
+            Log.w(TAG, "Could not open the camera view", e);
+            return false;
+        }
+    }
+
+    /** The cameras entered in Settings, as sent by the web app. */
+    private static JSONArray cameras(Context ctx) {
+        try {
+            return new JSONArray(prefs(ctx).getString("directCams", "[]"));
+        } catch (Exception e) {
+            return new JSONArray();
+        }
+    }
+
+    /**
+     * Picks the camera to show for a name. Exact match first, then a partial
+     * match, then the first camera named in the alert settings, then the first one.
+     * Only cameras with an address count.
+     */
+    static JSONObject findCamera(Context ctx, String name) {
+        JSONArray all = cameras(ctx);
+        java.util.List<JSONObject> usable = new java.util.ArrayList<JSONObject>();
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject c = all.optJSONObject(i);
+            if (c != null && !isBlank(c.optString("ip", ""))) usable.add(c);
+        }
+        if (usable.isEmpty()) return null;
+
+        String want = name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
+        if (!want.isEmpty()) {
+            for (JSONObject c : usable) {
+                if (c.optString("name", "").trim().toLowerCase(Locale.ROOT).equals(want)) return c;
+            }
+            for (JSONObject c : usable) {
+                String n = c.optString("name", "").trim().toLowerCase(Locale.ROOT);
+                if (!n.isEmpty() && (n.contains(want) || want.contains(n))) return c;
+            }
+        }
+        String named = prefs(ctx).getString("cameras", "Front Door");
+        if (!isBlank(named)) {
+            for (String item : named.split(",")) {
+                String t = item.trim().toLowerCase(Locale.ROOT);
+                if (t.isEmpty()) continue;
+                for (JSONObject c : usable) {
+                    if (c.optString("name", "").toLowerCase(Locale.ROOT).contains(t)) return c;
+                }
+            }
+        }
+        return usable.get(0);
+    }
+
+    /** rtsp://user:pass@ip:554/stream1 (sharp) or stream2 (fast), with the login escaped. */
+    static String rtspUrl(Context ctx, JSONObject cam) {
+        String stream = "low".equals(prefs(ctx).getString("directQuality", "high")) ? "stream2" : "stream1";
+        String user = android.net.Uri.encode(cam.optString("username", ""));
+        String pass = android.net.Uri.encode(cam.optString("password", ""));
+        String ip = cam.optString("ip", "").trim();
+        String login = user.isEmpty() ? "" : (user + ":" + pass + "@");
+        return "rtsp://" + login + ip + ":554/" + stream;
     }
 
     /** Can this phone reach the camera streaming (go2rtc) on the PC right now? */
