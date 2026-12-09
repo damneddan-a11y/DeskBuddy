@@ -337,7 +337,10 @@ public class CameraActivity extends Activity {
         videoH = 0;
         boolean viaWifi = NetUtil.useWifiIfVpn(this);
         log("Deskbuddy " + versionName() + (NetUtil.vpnActive(this) ? ", VPN on" : ", no VPN")
-                + (viaWifi ? " (using Wi-Fi directly)" : ""));
+                + (viaWifi ? " (using Wi-Fi directly)" : "")
+                + (NetUtil.localNetNeeded()
+                        ? (NetUtil.localNetGranted(this) ? ", local network OK" : ", LOCAL NETWORK BLOCKED")
+                        : ""));
         if (cam == null) {
             showStatus("No camera set up for \"" + camName + "\".\nAdd its IP address and camera login in Deskbuddy settings.");
             return;

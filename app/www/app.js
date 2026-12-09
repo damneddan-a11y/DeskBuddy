@@ -408,7 +408,9 @@
     p.status().then(function (s) {
       var t = function (v) { return v ? 'on' : 'OFF'; };
       $('#al-status').textContent = 'Notification access: ' + t(s.listener) +
-        '. Display over other apps: ' + t(s.overlay) + '. Background running: ' + t(s.battery) + '.';
+        '. Display over other apps: ' + t(s.overlay) + '. Background running: ' + t(s.battery) + '.' +
+        (s.localNetNeeded ? ' Local network: ' + t(s.localNet) + '.' : '');
+      $('#al-local').hidden = !(s.localNetNeeded && !s.localNet);
     }, function () { /* ignore */ });
   }
 
@@ -444,6 +446,15 @@
       if (p) p.open({ what: pair[1] }).catch(function (e) { toast(e.message || 'Could not open settings'); });
     });
   });
+  $('#al-local').addEventListener('click', function () {
+    var p = plugin();
+    if (!p || !p.askLocalNet) return;
+    p.askLocalNet().then(function () {
+      toast('If no prompt appears: Android settings, Apps, Deskbuddy, Permissions, Nearby devices, Allow');
+      setTimeout(refreshAlertStatus, 1500);
+    }, function () { /* ignore */ });
+  });
+
   $('#net-test').addEventListener('click', function () {
     var p = plugin();
     var out = $('#net-result');
@@ -468,6 +479,10 @@
           (x.ok ? x.ms + ' ms' : (x.error || 'no answer'));
       });
       lines.push('');
+      if (r.localNetNeeded && !r.localNet) {
+        lines.push('Local network access is BLOCKED for this app. Tap "0. Allow local network access" above.');
+        lines.push('');
+      }
       lines.push('VPN: ' + (r.vpn ? 'ON' : 'off') + '. Wi-Fi: ' + (r.wifi ? 'connected' : 'not found') +
         (r.viaWifi ? '. Using Wi-Fi directly.' : '.'));
       out.textContent = lines.join('\n');

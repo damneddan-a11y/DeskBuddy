@@ -29,6 +29,7 @@ permissions = [
     "android.permission.SYSTEM_ALERT_WINDOW",
     "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
     "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.ACCESS_LOCAL_NETWORK",
 ]
 add = ""
 for perm in permissions:
