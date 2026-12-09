@@ -132,6 +132,8 @@ public class DeskbuddyPlugin extends Plugin {
         out.put("vpn", NetUtil.vpnActive(ctx));
         out.put("wifi", NetUtil.wifiAvailable(ctx));
         out.put("viaWifi", viaWifi);
+        out.put("localNetNeeded", NetUtil.localNetNeeded());
+        out.put("localNet", NetUtil.localNetGranted(ctx));
         call.resolve(out);
     }
 
@@ -157,6 +159,19 @@ public class DeskbuddyPlugin extends Plugin {
         out.put("overlay", overlay);
         out.put("battery", battery);
         out.put("vpn", NetUtil.vpnActive(ctx));
+        out.put("localNetNeeded", NetUtil.localNetNeeded());
+        out.put("localNet", NetUtil.localNetGranted(ctx));
+        call.resolve(out);
+    }
+
+    /** Shows the Android "local network" prompt (Android 17 and up). */
+    @PluginMethod
+    public void askLocalNet(PluginCall call) {
+        boolean granted = NetUtil.localNetGranted(getContext());
+        if (!granted) NetUtil.requestLocalNet(getActivity(), true);
+        JSObject out = new JSObject();
+        out.put("granted", granted);
+        out.put("needed", NetUtil.localNetNeeded());
         call.resolve(out);
     }
 

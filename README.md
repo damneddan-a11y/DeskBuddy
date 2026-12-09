@@ -85,6 +85,7 @@ ci/         Fixed signing key
 
 ## If the camera stays on "Connecting" or the phone cannot reach the PC
 
+0. On Android 17 and newer, Deskbuddy must be allowed local network access or every camera and PC connection times out. Accept the prompt when it appears, or tap Allow local network access in Settings. If there is no prompt: Android settings, Apps, Deskbuddy, Permissions, Nearby devices, Allow.
 1. Delete older Deskbuddy APKs from Downloads before installing a new one, then check the build number at the bottom of Settings matches the latest release.
 2. A VPN (the key icon in the status bar) can hide your home network from the phone. Deskbuddy now sends its own traffic over Wi-Fi while a VPN is on, but pausing the VPN is the quickest test.
 3. In Settings, tap Test network. It checks the PC helper (port 8765), the PC camera streams (1984) and each camera (554) and shows OK or the error.
