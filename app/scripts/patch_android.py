@@ -59,10 +59,33 @@ queries = """    <queries>
 if "<queries>" not in xml:
     xml = xml.replace("    <application", queries + "    <application", 1)
 
+camera_activity = """
+        <activity
+            android:name=".CameraActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+"""
 if "AlertListenerService" not in xml:
-    xml = xml.replace("    </application>", service + "    </application>", 1)
+    xml = xml.replace("    </application>", service + camera_activity + "    </application>", 1)
 
-if "AlertListenerService" not in xml or "WAKE_LOCK" not in xml or "<queries>" not in xml:
+if "AlertListenerService" not in xml or "WAKE_LOCK" not in xml or "<queries>" not in xml or "CameraActivity" not in xml:
     sys.exit("Manifest edit failed")
 manifest.write_text(xml, encoding="utf-8")
 print("manifest patched")
+
+# Media3 plays the camera's RTSP stream
+gradle = app / "android" / "app" / "build.gradle"
+g = gradle.read_text(encoding="utf-8")
+if "media3-exoplayer-rtsp" not in g:
+    deps = (
+        '    implementation "androidx.media3:media3-exoplayer:1.8.0"\n'
+        '    implementation "androidx.media3:media3-exoplayer-rtsp:1.8.0"\n'
+    )
+    marker = "dependencies {\n"
+    if marker not in g:
+        sys.exit("Could not find the dependencies block in build.gradle")
+    g = g.replace(marker, marker + deps, 1)
+    gradle.write_text(g, encoding="utf-8")
+print("gradle patched")

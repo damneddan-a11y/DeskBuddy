@@ -2,7 +2,7 @@
 
 An Android app for quick camera views and PC controls, plus a small Windows helper that does the work on the PC.
 
-- Camera tiles for the Tapo cameras. Tap one to go full screen.
+- Camera tiles for the Tapo cameras. Tap one to go full screen. Android app only: a direct view that plays the cameras without the PC.
 - Choose the PC audio output, set the volume, mute.
 - Switch the PC screen mode: PC screen only, duplicate, extend, second screen only.
 - Six themes (Midnight, Daylight, Black, Terminal, Sunset, Glass) plus button size, camera columns and which section sits on top. All under Settings and applied straight away.
@@ -58,7 +58,9 @@ Set it up under Settings, Tapo alerts, and work down the three buttons:
 
 Then check the camera names. The default reacts to `Front Door` and the word `person`, and the camera name has to match the name in the Tapo app and in `config.json`. Use Send a test alert to check the screen side. The app goes back to the normal view after 15 seconds, 30 seconds, a minute, or stays put, as you choose.
 
-If the PC is off, or the helper is not running, Deskbuddy has no video to show. By default it then opens the Tapo app instead, doing what tapping the Tapo notification would do, so you still get to the camera. This depends on the Tapo app, so I can't promise it lands on the live view rather than the event. Switch it to Do nothing in the same settings section if you would rather it did not. For a proper fix, run the helper on a device that is always on.
+If the PC is off, or the helper is not running, Deskbuddy has no PC video to show. By default it then plays the camera **directly from the camera** over your home Wi-Fi, full screen, with no PC and no Tapo app involved. You can instead choose to open the Tapo app (what tapping the Tapo notification would do) or to do nothing.
+
+Set up the direct view under Settings, Tapo alerts, Direct camera view. For each camera enter a name (matching the Tapo app), its IP address and the camera account from the Tapo app (Camera Settings, Advanced Settings, Camera Account), not your Tapo login. Give the cameras fixed addresses in your router. The password cannot contain `:`, `/` or `@`. The details stay on the phone. The picture can be Sharp (the main stream) or Fast start (the small stream). Buttons for each camera also appear on the main screen for a quick look any time. The phone must be on the home Wi-Fi.
 
 How quickly it opens depends on how quickly Tapo sends the notification, which is usually a few seconds. When the app is already on the screen it switches straight away. The app only shows over the lock screen for a minute after an alert.
 

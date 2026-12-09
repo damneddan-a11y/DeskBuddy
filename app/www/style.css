@@ -136,12 +136,17 @@ body { min-height: 100vh; background: var(--bg-image); background-attachment: fi
 .sheet-body h3 { margin: 18px 0 8px; font-size: 13px; text-transform: var(--head-case); letter-spacing: var(--head-space);
   color: var(--muted); font-weight: 600; }
 .sheet label { display: block; margin-bottom: 12px; color: var(--muted); font-size: 13px; }
-.sheet input[type=text] { display: block; width: 100%; margin-top: 4px; padding: 12px; font: inherit; font-size: 16px;
+.sheet input[type=text], .sheet input[type=password] { display: block; width: 100%; margin-top: 4px; padding: 12px; font: inherit; font-size: 16px;
   background: var(--input); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .sheet label.check { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 15px; }
 .sheet label.check input { width: 22px; height: 22px; accent-color: var(--accent); }
 .row { display: flex; gap: 10px; margin-top: 8px; }
 .stack { display: grid; gap: 8px; margin-top: 8px; }
+.dc-list { display: grid; gap: 12px; margin-bottom: 10px; }
+.dc-row { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px; }
+.dc-row label { margin-bottom: 8px; }
+#direct { margin-top: 10px; }
+#direct[hidden] { display: none; }
 .row .btn { flex: 1; text-align: center; }
 
 .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
