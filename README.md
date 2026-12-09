@@ -62,6 +62,8 @@ If the PC is off, or the helper is not running, Deskbuddy has no PC video to sho
 
 Set up the direct view under Settings, Tapo alerts, Direct camera view. For each camera enter a name (matching the Tapo app), its IP address and the camera account from the Tapo app (Camera Settings, Advanced Settings, Camera Account), not your Tapo login. Give the cameras fixed addresses in your router. The password cannot contain `:`, `/` or `@`. The details stay on the phone. The picture can be Sharp (the main stream) or Fast start (the small stream). Buttons for each camera also appear on the main screen for a quick look any time. The phone must be on the home Wi-Fi.
 
+While the direct view connects it shows a short log at the bottom of the screen (is the camera reachable, which stream, what the player is doing). If the sharp stream gives no picture in 10 seconds it tries the small one. If it cannot connect, the log says why, which helps when something is set up wrong.
+
 How quickly it opens depends on how quickly Tapo sends the notification, which is usually a few seconds. When the app is already on the screen it switches straight away. The app only shows over the lock screen for a minute after an alert.
 
 ## Notes

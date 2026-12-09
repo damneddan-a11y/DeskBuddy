@@ -196,8 +196,7 @@ final class AlertStore {
     }
 
     /** rtsp://user:pass@ip:554/stream1 (sharp) or stream2 (fast), with the login escaped. */
-    static String rtspUrl(Context ctx, JSONObject cam) {
-        String stream = "low".equals(prefs(ctx).getString("directQuality", "high")) ? "stream2" : "stream1";
+    static String rtspUrl(JSONObject cam, String stream) {
         String user = android.net.Uri.encode(cam.optString("username", ""));
         String pass = android.net.Uri.encode(cam.optString("password", ""));
         String ip = cam.optString("ip", "").trim();
