@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DeskbuddyPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        NetUtil.useWifiIfVpn(this);
         applyOverLock();
     }
 
@@ -28,6 +29,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
+        NetUtil.useWifiIfVpn(this);
         applyOverLock();
     }
 

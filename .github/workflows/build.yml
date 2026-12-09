@@ -35,6 +35,8 @@ jobs:
       - name: Create the Android project
         working-directory: app
         run: |
+          # Show the build number in Settings so you can tell which APK is installed
+          sed -i 's/__BUILD__/${{ github.run_number }}/' www/index.html
           npx cap add android
           python3 scripts/patch_android.py
           npx cap sync android
