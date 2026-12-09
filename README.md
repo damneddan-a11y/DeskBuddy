@@ -58,6 +58,8 @@ Set it up under Settings, Tapo alerts, and work down the three buttons:
 
 Then check the camera names. The default reacts to `Front Door` and the word `person`, and the camera name has to match the name in the Tapo app and in `config.json`. Use Send a test alert to check the screen side. The app goes back to the normal view after 15 seconds, 30 seconds, a minute, or stays put, as you choose.
 
+If the PC is off, or the helper is not running, Deskbuddy has no video to show. By default it then opens the Tapo app instead, doing what tapping the Tapo notification would do, so you still get to the camera. This depends on the Tapo app, so I can't promise it lands on the live view rather than the event. Switch it to Do nothing in the same settings section if you would rather it did not. For a proper fix, run the helper on a device that is always on.
+
 How quickly it opens depends on how quickly Tapo sends the notification, which is usually a few seconds. When the app is already on the screen it switches straight away. The app only shows over the lock screen for a minute after an alert.
 
 ## Notes

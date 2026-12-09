@@ -42,7 +42,19 @@ public class DeskbuddyPlugin extends Plugin {
         if (data.has("overlock")) e.putBoolean("overlock", Boolean.TRUE.equals(call.getBoolean("overlock", true)));
         if (data.has("cameras")) e.putString("cameras", call.getString("cameras", ""));
         if (data.has("words")) e.putString("words", call.getString("words", ""));
+        if (data.has("helperHost")) e.putString("helperHost", call.getString("helperHost", ""));
+        if (data.has("go2rtcPort")) e.putInt("go2rtcPort", call.getInt("go2rtcPort", 1984));
+        if (data.has("fallback")) e.putString("fallback", call.getString("fallback", "tapo"));
         e.apply();
+        call.resolve();
+    }
+
+    /** Runs the whole alert path, including the PC check and the Tapo fallback. */
+    @PluginMethod
+    public void testAlert(PluginCall call) {
+        String camera = call.getString("camera", "");
+        if (camera == null || camera.trim().isEmpty()) camera = "Front Door";
+        AlertStore.fire(getContext(), camera, "Test alert", "Test alert", null, "com.tplink.iot");
         call.resolve();
     }
 
