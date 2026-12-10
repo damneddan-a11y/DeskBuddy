@@ -169,13 +169,67 @@ def start_go2rtc(cfg):
             log(f"Could not get go2rtc: {exc}. Download go2rtc_win64.zip from "
                 "github.com/AlexxIT/go2rtc/releases and put go2rtc.exe beside this program.")
             return
+    stop_old_go2rtc()
+    logfile = open(BASE / "go2rtc.log", "wb")
     _go2rtc_proc = subprocess.Popen(
         [str(GO2RTC_EXE), "-config", str(GO2RTC_YAML)],
         cwd=str(BASE), creationflags=NO_WINDOW,
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        stdout=logfile, stderr=subprocess.STDOUT,
     )
-    atexit.register(lambda: _go2rtc_proc and _go2rtc_proc.terminate())
+    atexit.register(stop_go2rtc)
+    watch_console_close()
+    time.sleep(1.5)
+    if _go2rtc_proc.poll() is not None:
+        log("go2rtc stopped straight after starting. See go2rtc.log beside this program.")
+        return
     log(f"Camera streaming started for {len(cams)} camera(s).")
+
+
+def stop_go2rtc():
+    proc = _go2rtc_proc
+    if proc is not None and proc.poll() is None:
+        try:
+            proc.terminate()
+        except OSError:
+            pass
+
+
+def stop_old_go2rtc():
+    """An old go2rtc left running (for example after closing this window) keeps
+    the ports and the old camera logins, so the new one cannot start properly."""
+    if not IS_WIN:
+        return
+    try:
+        r = subprocess.run(["taskkill", "/F", "/IM", GO2RTC_EXE.name], capture_output=True,
+                           timeout=10, creationflags=NO_WINDOW)
+        if r.returncode == 0:
+            log("Stopped an old go2rtc that was still running.")
+            time.sleep(1)
+    except Exception:  # nothing to stop, or taskkill unavailable
+        pass
+
+
+_console_handler = None
+
+
+def watch_console_close():
+    """Closing the console window kills this program without cleaning up, which
+    used to leave go2rtc running. Stop it when the window is closed."""
+    global _console_handler
+    if not IS_WIN or _console_handler is not None:
+        return
+    try:
+        import ctypes
+        handler_type = ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_uint)
+
+        def on_event(_event):
+            stop_go2rtc()
+            return 0  # carry on with the normal shutdown
+
+        _console_handler = handler_type(on_event)
+        ctypes.windll.kernel32.SetConsoleCtrlHandler(_console_handler, 1)
+    except Exception:
+        pass
 
 
 # ---------------------------------------------------------------- PowerShell
