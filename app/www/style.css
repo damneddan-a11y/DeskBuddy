@@ -203,3 +203,5 @@ body { min-height: 100vh; background: var(--bg-image); background-attachment: fi
 
 .netlog { white-space: pre-wrap; word-break: break-word; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; background: var(--card2, rgba(127,127,127,.12)); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
 .build { text-align: center; margin-top: 16px; }
+
+.banner button.x { background: transparent; padding: 8px 10px; }

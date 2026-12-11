@@ -154,10 +154,13 @@ def start_go2rtc(cfg):
         log("No cameras set up in config.json, camera views are off.")
         return
     lines = ["api:", f'  listen: ":{int(cfg["go2rtc_port"])}"', "streams:"]
+    # The normal streams ignore the camera's audio (#media=video), so several
+    # cameras on screen are silent. The _audio stream keeps the sound.
     for _name, slug, main, sub in cams:
-        lines.append(f'  {slug}: "{main}"')
+        lines.append(f'  {slug}: "{main}#media=video"')
+        lines.append(f'  {slug}_audio: "{main}"')
         if sub:
-            lines.append(f'  {slug}_sub: "{sub}"')
+            lines.append(f'  {slug}_sub: "{sub}#media=video"')
     GO2RTC_YAML.write_text("\n".join(lines) + "\n", encoding="utf-8")
     if not GO2RTC_EXE.exists():
         if not IS_WIN:
@@ -413,7 +416,8 @@ class Handler(BaseHTTPRequestHandler):
             if method == "GET" and path == "/api/ping":
                 return self._send(200, {"ok": True})
             if method == "GET" and path == "/api/info":
-                cams = [{"name": n, "main": slug, "sub": slug + "_sub" if sub else slug}
+                cams = [{"name": n, "main": slug, "audio": slug + "_audio",
+                         "sub": slug + "_sub" if sub else slug}
                         for n, slug, _main, sub in active_cameras(self.cfg)]
                 return self._send(200, {
                     "cameras": cams,
