@@ -53,9 +53,10 @@
     order: ['cameras', 'controls'],
     autoclose: ['15', '30', '60', '0'],
     fallback: ['direct', 'tapo', 'none'],
-    directQuality: ['high', 'low']
+    directQuality: ['high', 'low'],
+    camSound: ['off', 'full']
   };
-  var DEFAULT_LOOK = { theme: 'midnight', density: 'comfortable', cams: 'auto', order: 'cameras', autoclose: '30', fallback: 'direct', directQuality: 'high' };
+  var DEFAULT_LOOK = { theme: 'midnight', density: 'comfortable', cams: 'auto', order: 'cameras', autoclose: '30', fallback: 'direct', directQuality: 'high', camSound: 'off' };
   var THEME_COLOURS = { midnight: '#0f1216', daylight: '#f2f4f7', black: '#000000',
     terminal: '#000000', sunset: '#1a1020', glass: '#1b2a49' };
   var info = null;       // { cameras, go2rtc_port }
@@ -85,11 +86,13 @@
     toastTimer = setTimeout(function () { t.hidden = true; }, 2200);
   }
 
+  var bannerDismissed = false;
   function setOnline(ok, message) {
     online = ok;
     $('#dot').className = 'dot ' + (ok ? 'ok' : 'bad');
     var banner = $('#banner');
-    banner.hidden = ok;
+    if (ok) bannerDismissed = false;
+    banner.hidden = ok || bannerDismissed;
     if (!ok) {
       var text = message || 'Cannot reach the PC helper.';
       if (!/[.!?]$/.test(text)) text += '.';
@@ -159,7 +162,9 @@
     else tile.insertBefore(frame, tile.firstChild);
   }
   function showStream(tile, main) {
-    setFrame(tile, camUrl(main ? tile.dataset.main : tile.dataset.sub));
+    // Silent by default. With "Sound in full view" the expanded camera keeps its audio.
+    var big = main && cfg.camSound === 'full' && tile.dataset.audio ? tile.dataset.audio : tile.dataset.main;
+    setFrame(tile, camUrl(main ? big : tile.dataset.sub));
   }
   function renderCameras() {
     var box = $('#cams');
@@ -171,6 +176,7 @@
       tile.className = 'cam';
       tile.dataset.main = c.main;
       tile.dataset.sub = c.sub;
+      tile.dataset.audio = c.audio || '';
       tile.dataset.name = c.name;
       var label = document.createElement('span');
       label.className = 'label';
@@ -619,6 +625,7 @@
   $('#btn-settings').addEventListener('click', openSettings);
   $('#set-close').addEventListener('click', closeLayer);
   $('#banner-retry').addEventListener('click', function () { connect(); });
+  $('#banner-close').addEventListener('click', function () { bannerDismissed = true; $('#banner').hidden = true; });
   $('#set-save').addEventListener('click', function () {
     cfg.host = normaliseHost($('#set-host').value);
     cfg.token = $('#set-token').value.trim();

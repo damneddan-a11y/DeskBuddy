@@ -17,6 +17,7 @@
 <div id="banner" class="banner" hidden>
   <span id="banner-text"></span>
   <button id="banner-retry">Retry</button>
+  <button id="banner-close" class="x" aria-label="Dismiss">&#10005;</button>
 </div>
 
 <main class="layout">
@@ -118,6 +119,12 @@
       <p class="muted">If notification access is greyed out: Android settings, Apps, Deskbuddy, the three dots, Allow restricted settings. Tapo notifications must be switched on in the Tapo app on this phone.</p>
     </div>
     <p class="muted build" id="build-info" data-build="__BUILD__"></p>
+
+    <h3>Camera sound</h3>
+    <div class="seg">
+      <button data-pref="camSound" data-val="off">Always silent</button>
+      <button data-pref="camSound" data-val="full">Sound in full view</button>
+    </div>
 
     <h3>Theme</h3>
     <div class="themes" id="pick-theme">
