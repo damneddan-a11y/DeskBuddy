@@ -145,7 +145,7 @@
   // ---------- cameras
   function camUrl(stream) {
     return 'http://' + hostname() + ':' + info.go2rtc_port + '/stream.html?src=' +
-      encodeURIComponent(stream) + '&mode=webrtc,mse,hls';
+      encodeURIComponent(stream) + '&mode=webrtc,mse,hls&width=100%';
   }
   // A fresh iframe each time: changing the src of a live iframe adds a browser
   // history entry, which would make the Android back button step through

@@ -205,3 +205,23 @@ body { min-height: 100vh; background: var(--bg-image); background-attachment: fi
 .build { text-align: center; margin-top: 16px; }
 
 .banner button.x { background: transparent; padding: 8px 10px; }
+
+/* Landscape on a phone: cameras first, title and Settings underneath, and
+   tighter spacing so everything fits without scrolling. */
+@media (orientation: landscape) and (max-height: 520px) {
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+  #banner { order: 0; }
+  .layout { order: 1; }
+  .bar { order: 2; padding: 4px 14px 8px; margin-top: auto; }
+  :root[data-cams="auto"] .cams { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root[data-density="comfortable"] .layout { gap: 8px; padding: 6px 10px 6px; }
+  :root[data-density="comfortable"] .controls { gap: 8px; }
+  :root[data-density="comfortable"] .card { padding: 8px; }
+  :root[data-density="comfortable"] .card h2 { margin-bottom: 6px; }
+  :root[data-density="comfortable"] .cams { gap: 6px; }
+  :root[data-density="comfortable"] .devices { gap: 6px; margin-bottom: 8px; }
+  :root[data-density="comfortable"] .btn { min-height: 38px; padding: 8px 10px; font-size: 14px; }
+  :root[data-density="comfortable"] .btn.sq { width: 38px; }
+  :root[data-density="comfortable"] .vol input[type=range] { height: 38px; }
+  :root[data-density="comfortable"] .screens { gap: 6px; }
+}
