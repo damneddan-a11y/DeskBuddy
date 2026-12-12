@@ -6,6 +6,7 @@ app/native and this script copies it in and edits the manifest.
 Usage: python3 scripts/patch_android.py   (run from the app folder)
 """
 import pathlib
+import re
 import shutil
 import sys
 
@@ -91,3 +92,29 @@ if "media3-exoplayer-rtsp" not in g:
     g = g.replace(marker, marker + deps, 1)
     gradle.write_text(g, encoding="utf-8")
 print("gradle patched")
+
+# Always sign with the key kept in ci/, so each build installs over the last one.
+# (The default debug key is generated fresh on every CI run, which is why updates
+# were refused with "App not installed".)
+keystore = (app.parent / "ci" / "debug.keystore").as_posix()
+if not (app.parent / "ci" / "debug.keystore").exists():
+    sys.exit("ci/debug.keystore is missing")
+g = gradle.read_text(encoding="utf-8")
+if "deskbuddy-signing" not in g:
+    block = (
+        "android {\n"
+        "    // deskbuddy-signing\n"
+        "    signingConfigs {\n"
+        "        debug {\n"
+        f'            storeFile file("{keystore}")\n'
+        '            storePassword "android"\n'
+        '            keyAlias "androiddebugkey"\n'
+        '            keyPassword "android"\n'
+        "        }\n"
+        "    }\n"
+    )
+    g, n = re.subn(r"^android \{\n", lambda m: block, g, count=1, flags=re.M)
+    if n != 1:
+        sys.exit("Could not add the signing key to build.gradle")
+    gradle.write_text(g, encoding="utf-8")
+print("signing patched")
