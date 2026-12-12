@@ -345,13 +345,63 @@ def audio_set_mute(muted):
 
 # ---------------------------------------------------------------- screen
 
+_last_screen = None
+
+# Windows keeps the current display arrangement as a topology number:
+# 1 PC screen only, 2 duplicate, 4 extend, 8 second screen only.
+TOPOLOGY_NAMES = {1: "internal", 2: "clone", 4: "extend", 8: "external"}
+TOPOLOGY_PS = (
+    "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; "
+    "public static class DbTopo { "
+    "[DllImport(\"user32.dll\")] static extern int GetDisplayConfigBufferSizes(uint f, out uint p, out uint m); "
+    "[DllImport(\"user32.dll\")] static extern int QueryDisplayConfig(uint f, ref uint p, IntPtr pa, ref uint m, IntPtr ma, out uint t); "
+    "public static int Get() { uint p, m, t; if (GetDisplayConfigBufferSizes(4, out p, out m) != 0) return -1; "
+    "IntPtr pa = Marshal.AllocHGlobal((int)(p * 128 + 128)); IntPtr ma = Marshal.AllocHGlobal((int)(m * 128 + 128)); "
+    "try { return QueryDisplayConfig(4, ref p, pa, ref m, ma, out t) == 0 ? (int)t : -1; } "
+    "finally { Marshal.FreeHGlobal(pa); Marshal.FreeHGlobal(ma); } } }'; [DbTopo]::Get()"
+)
+
+
 def set_screen(mode):
+    global _last_screen
     if mode not in SCREEN_MODES:
         raise HelperError("Unknown screen mode")
+    _last_screen = mode
     if DEMO or not IS_WIN:
         log(f"(demo) screen mode {mode}")
         return
     subprocess.run(["DisplaySwitch.exe", SCREEN_MODES[mode]], timeout=15, creationflags=NO_WINDOW)
+
+
+def screen_current():
+    """The current screen mode, or the last one set from the app if Windows will not say."""
+    if DEMO or not IS_WIN:
+        return _last_screen
+    try:
+        out = ps(TOPOLOGY_PS, timeout=15, need_module=False)
+        mode = TOPOLOGY_NAMES.get(int(out.strip().splitlines()[-1]))
+    except (HelperError, ValueError, IndexError):
+        mode = None
+    return mode or _last_screen
+
+
+# ---------------------------------------------------------------- app settings backup
+
+SETTINGS_PATH = BASE / "app_settings.json"
+
+
+def settings_read():
+    try:
+        data = json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def settings_write(data):
+    if not isinstance(data, dict):
+        raise HelperError("Settings must be an object")
+    SETTINGS_PATH.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
 # ---------------------------------------------------------------- HTTP
@@ -388,12 +438,12 @@ class Handler(BaseHTTPRequestHandler):
             time.sleep(0.5)
         return ok
 
-    def _body(self):
+    def _body(self, limit=4096):
         try:
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             length = 0
-        if length <= 0 or length > 4096:
+        if length <= 0 or length > limit:
             return {}
         try:
             return json.loads(self.rfile.read(length).decode("utf-8"))
@@ -435,6 +485,13 @@ class Handler(BaseHTTPRequestHandler):
             if method == "POST" and path == "/api/audio/mute":
                 body = self._body()
                 audio_set_mute(body["muted"] if "muted" in body else None)
+                return self._send(200, {"ok": True})
+            if method == "GET" and path == "/api/screen":
+                return self._send(200, {"mode": screen_current()})
+            if method == "GET" and path == "/api/settings":
+                return self._send(200, {"settings": settings_read()})
+            if method == "POST" and path == "/api/settings":
+                settings_write(self._body(65536).get("settings"))
                 return self._send(200, {"ok": True})
             if method == "POST" and path == "/api/screen":
                 set_screen(self._body().get("mode"))

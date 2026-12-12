@@ -8,3 +8,4 @@ build/
 dist/
 *.spec
 __pycache__/
+helper/app_settings.json
