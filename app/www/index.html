@@ -8,19 +8,21 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="bar">
+
+
+
+
+<main class="layout">
+  <header class="bar">
   <h1>Deskbuddy</h1>
   <span id="dot" class="dot" title="PC helper status"></span>
   <button id="btn-settings" class="icon" aria-label="Settings">Settings</button>
 </header>
-
-<div id="banner" class="banner" hidden>
+  <div id="banner" class="banner" hidden>
   <span id="banner-text"></span>
   <button id="banner-retry">Retry</button>
   <button id="banner-close" class="x" aria-label="Dismiss">&#10005;</button>
 </div>
-
-<main class="layout">
   <section class="card cams-card" id="cams-card">
     <h2>Cameras</h2>
     <div id="cams" class="cams"></div>
@@ -67,6 +69,8 @@
     </label>
     <label class="check"><input id="set-awake" type="checkbox"> Keep the screen on while open</label>
     <p id="set-msg" class="muted"></p>
+    <button id="set-restore" class="btn">Restore settings from the PC</button>
+    <p class="muted">Your settings are saved to the PC helper automatically. After reinstalling the app, enter the address and token, then tap this.</p>
     <div class="row">
       <button id="set-close" class="btn">Close</button>
       <button id="set-save" class="btn primary">Save and test</button>

@@ -12,6 +12,24 @@
   }
   function save(key, value) {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore */ }
+    if (BACKUP_KEYS.indexOf(key) !== -1) scheduleBackup();
+  }
+
+  // Everything except the PC address and token is copied to the PC helper, so a
+  // reinstall of the app does not mean typing it all in again.
+  var BACKUP_KEYS = ['awake', 'alertsOn', 'alertCams', 'alertWords', 'overlock', 'autoclose', 'fallback',
+    'directQuality', 'directCams', 'theme', 'density', 'cams', 'order', 'camSound'];
+  var restoreDone = false;
+  var backupTimer = null;
+  function scheduleBackup() {
+    if (!restoreDone) return;
+    clearTimeout(backupTimer);
+    backupTimer = setTimeout(function () {
+      if (!cfg.host || !cfg.token) return;
+      var snap = {};
+      BACKUP_KEYS.forEach(function (k) { snap[k] = cfg[k]; });
+      api('/api/settings', { settings: snap }, 10000).catch(function () { /* try again on the next change */ });
+    }, 1500);
   }
 
   function cleanCams(list) {
@@ -133,6 +151,7 @@
     if (layer === 'settings') $('#settings').hidden = true;
     if (layer === 'full') clearTimeout(autoTimer);
     if (layer === 'full' && fullTile) {
+      resetZoom();
       fullTile.classList.remove('full');
       showStream(fullTile, false);
       fullTile = null;
@@ -166,6 +185,80 @@
     var big = main && cfg.camSound === 'full' && tile.dataset.audio ? tile.dataset.audio : tile.dataset.main;
     setFrame(tile, camUrl(main ? big : tile.dataset.sub));
   }
+  // Pinch to zoom, drag to move and double tap to zoom in or out, only in the expanded camera.
+  var zoom = { s: 1, x: 0, y: 0 };
+  function resetZoom() {
+    zoom = { s: 1, x: 0, y: 0 };
+    var f = fullTile && fullTile.querySelector('iframe');
+    if (f) f.style.transform = '';
+  }
+  function applyZoom() {
+    var f = fullTile && fullTile.querySelector('iframe');
+    if (!f) return;
+    var w = fullTile.clientWidth, h = fullTile.clientHeight;
+    zoom.s = Math.max(1, Math.min(6, zoom.s));
+    zoom.x = Math.max(w - w * zoom.s, Math.min(0, zoom.x));
+    zoom.y = Math.max(h - h * zoom.s, Math.min(0, zoom.y));
+    f.style.transform = zoom.s === 1 ? '' : 'translate(' + zoom.x + 'px,' + zoom.y + 'px) scale(' + zoom.s + ')';
+  }
+  function attachZoom(el, tile) {
+    var pts = {};
+    var start = null;
+    var lastTap = 0;
+    function list() { return Object.keys(pts).map(function (k) { return pts[k]; }); }
+    function begin() {
+      var a = list();
+      if (a.length >= 2) {
+        start = { dist: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1, mx: (a[0].x + a[1].x) / 2,
+          my: (a[0].y + a[1].y) / 2, s: zoom.s, x: zoom.x, y: zoom.y };
+      } else if (a.length === 1) {
+        start = { px: a[0].x, py: a[0].y, s: zoom.s, x: zoom.x, y: zoom.y, moved: false };
+      } else {
+        start = null;
+      }
+    }
+    el.addEventListener('pointerdown', function (e) {
+      if (fullTile !== tile) return;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* not needed for synthetic pointers */ }
+      begin();
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId] || !start) return;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var a = list();
+      if (a.length >= 2 && start.dist) {
+        var d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+        var mx = (a[0].x + a[1].x) / 2, my = (a[0].y + a[1].y) / 2;
+        var s = Math.max(1, Math.min(6, start.s * d / start.dist));
+        var cx = (start.mx - start.x) / start.s, cy = (start.my - start.y) / start.s;
+        zoom.s = s; zoom.x = mx - cx * s; zoom.y = my - cy * s;
+        applyZoom();
+      } else if (a.length === 1 && start.px !== undefined) {
+        var dx = a[0].x - start.px, dy = a[0].y - start.py;
+        if (Math.abs(dx) + Math.abs(dy) > 6) start.moved = true;
+        if (zoom.s > 1) { zoom.x = start.x + dx; zoom.y = start.y + dy; applyZoom(); }
+      }
+    });
+    function end(e) {
+      if (!pts[e.pointerId]) return;
+      var wasTap = start && start.px !== undefined && !start.moved && Object.keys(pts).length === 1;
+      delete pts[e.pointerId];
+      if (wasTap) {
+        var now = Date.now();
+        if (now - lastTap < 320) {
+          lastTap = 0;
+          if (zoom.s > 1) { zoom.s = 1; zoom.x = 0; zoom.y = 0; }
+          else { zoom.s = 2.5; zoom.x = e.clientX - e.clientX * 2.5; zoom.y = e.clientY - e.clientY * 2.5; }
+          applyZoom();
+        } else { lastTap = now; }
+      }
+      begin();
+    }
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+  }
+
   function renderCameras() {
     var box = $('#cams');
     box.innerHTML = '';
@@ -190,12 +283,17 @@
       tap.addEventListener('click', function () {
         tile.classList.add('full');
         fullTile = tile;
+        resetZoom();
         showStream(tile, true);
         openLayer('full');
       });
       close.addEventListener('click', closeLayer);
+      var zl = document.createElement('div');
+      zl.className = 'zoom';
+      attachZoom(zl, tile);
       tile.appendChild(label);
       tile.appendChild(tap);
+      tile.appendChild(zl);
       tile.appendChild(close);
       box.appendChild(tile);
       showStream(tile, false);
@@ -263,6 +361,38 @@
   }
 
   // ---------- connect
+  function applySettings(s) {
+    BACKUP_KEYS.forEach(function (k) {
+      if (!Object.prototype.hasOwnProperty.call(s, k)) return;
+      cfg[k] = k === 'directCams' ? cleanCams(s[k]) : s[k];
+      save(k, cfg[k]);
+    });
+    applyLook();
+    updateWake();
+    pushAlertConfig();
+    renderDirectButtons();
+    if (!$('#settings').hidden) setupAlerts();
+  }
+
+  // On a fresh install (nothing saved on this phone yet) pull the settings back from the PC
+  function syncSettings(force) {
+    var fresh = load('directCams', null) === null && load('theme', null) === null;
+    if (!force && !fresh) { restoreDone = true; return Promise.resolve(); }
+    return api('/api/settings').then(function (r) {
+      var s = r && r.settings;
+      if (s && Object.keys(s).length) {
+        applySettings(s);
+        toast('Settings restored from the PC');
+      } else if (force) {
+        toast('No saved settings on the PC yet');
+      }
+      restoreDone = true;
+      scheduleBackup();
+    }).catch(function (e) {
+      if (force) toast(e.message);
+    });
+  }
+
   function connect() {
     if (!cfg.host || !cfg.token) {
       setOnline(false, 'Add the PC helper address and token in Settings.');
@@ -274,6 +404,8 @@
       setOnline(true);
       renderCameras();
       pushAlertConfig();
+      syncSettings(false);
+      refreshScreen();
       return refreshAudio();
     }).catch(function (e) {
       setOnline(false, e.message);
@@ -665,19 +797,34 @@
     sendVolume(v, true);
   });
 
+  function markScreen(mode) {
+    document.querySelectorAll('[data-mode]').forEach(function (b) {
+      b.classList.toggle('on', !!mode && b.dataset.mode === mode);
+    });
+  }
+  function refreshScreen() {
+    return api('/api/screen', null, 20000).then(function (r) { markScreen(r && r.mode); },
+      function () { /* an older helper cannot say, leave it as it is */ });
+  }
   document.querySelectorAll('[data-mode]').forEach(function (b) {
     b.addEventListener('click', function () {
       api('/api/screen', { mode: b.dataset.mode }).then(function () {
         toast(b.textContent);
+        markScreen(b.dataset.mode);
+        setTimeout(refreshScreen, 3000);
       }).catch(function (e) { toast(e.message); });
     });
+  });
+  $('#set-restore').addEventListener('click', function () {
+    if (!cfg.host || !cfg.token) { toast('Enter the address and token first, then Save'); return; }
+    syncSettings(true);
   });
 
   document.addEventListener('visibilitychange', function () {
     var visible = document.visibilityState === 'visible';
     pauseCameras(!visible);
     updateWake();
-    if (visible && cfg.host && cfg.token) refreshAudio();
+    if (visible && cfg.host && cfg.token) { refreshAudio(); refreshScreen(); }
     if (visible) pollPending();
   });
 

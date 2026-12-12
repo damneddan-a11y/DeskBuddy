@@ -174,8 +174,14 @@ body { min-height: 100vh; background: var(--bg-image); background-attachment: fi
 /* ---------- layout options ---------- */
 /* Camera columns: auto follows the screen shape, 1 and 2 force it */
 @media (orientation: landscape) and (min-width: 600px) {
-  .layout { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; }
-  :root[data-order="controls"] .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+  .layout { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start;
+    grid-template-areas: "banner banner" "cams controls" "bar controls"; grid-template-rows: auto auto 1fr; }
+  :root[data-order="controls"] .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    grid-template-areas: "banner banner" "controls cams" "controls bar"; grid-template-rows: auto auto 1fr; }
+  .layout > .bar { grid-area: bar; }
+  .layout > .banner { grid-area: banner; }
+  .layout > .cams-card { grid-area: cams; }
+  .layout > .controls { grid-area: controls; }
 }
 @media (orientation: landscape) and (min-width: 900px) {
   :root[data-cams="auto"] .cams { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -206,13 +212,23 @@ body { min-height: 100vh; background: var(--bg-image); background-attachment: fi
 
 .banner button.x { background: transparent; padding: 8px 10px; }
 
-/* Landscape on a phone: cameras first, title and Settings underneath, and
-   tighter spacing so everything fits without scrolling. */
+
+/* Title and Settings sit inside the page layout */
+.layout > .bar { padding: 4px 2px; }
+.layout > .banner { margin: 0; }
+:root[data-order="controls"] .bar { order: -3; }
+:root[data-order="controls"] .banner { order: -2; }
+
+/* Screen mode in use, like the audio device */
+#screen-card .btn.on::before { content: "\2713  "; }
+
+/* Pinch to zoom in the expanded camera */
+.cam .zoom { display: none; }
+.cam.full .zoom { display: block; position: absolute; inset: 0; z-index: 1; touch-action: none; background: transparent; }
+.cam.full iframe { transform-origin: 0 0; will-change: transform; }
+
+/* Landscape on a phone: tighter spacing so everything fits without scrolling. */
 @media (orientation: landscape) and (max-height: 520px) {
-  body { display: flex; flex-direction: column; min-height: 100vh; }
-  #banner { order: 0; }
-  .layout { order: 1; }
-  .bar { order: 2; padding: 4px 14px 8px; margin-top: auto; }
   :root[data-cams="auto"] .cams { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :root[data-density="comfortable"] .layout { gap: 8px; padding: 6px 10px 6px; }
   :root[data-density="comfortable"] .controls { gap: 8px; }
